@@ -1,0 +1,205 @@
+<p align="center">
+  <img src="icon.png" alt="dvb-WarpTune logo" width="21%">
+</p>
+
+# dvb-WarpTune on StartOS
+
+> Everything not listed in this document should behave the same as upstream
+> dvb-WarpTune. If a feature, setting or behaviour is not mentioned here, the
+> upstream documentation is accurate and fully applicable; see the
+> Documentation section of `instructions.md` for links.
+
+dvb-WarpTune is the open-source auto-clock of the [dvb-WarpPool](https://git.warppool.org/dvb-projekt/dvb-WarpPool) project: a sidecar that regulates Bitaxe-family miners (AxeOS, NerdOS, WarpAxe) and the Avalon Q over their own API. This is its StartOS package (`.s9pk`). For build instructions, see [`AGENTS.md`](AGENTS.md).
+
+---
+
+## Table of Contents
+
+- [Image and Container Runtime](#image-and-container-runtime)
+- [Volume and Data Layout](#volume-and-data-layout)
+- [File Models](#file-models)
+- [Dependencies](#dependencies)
+- [Network Access and Interfaces](#network-access-and-interfaces)
+- [Installation and First-Run Flow](#installation-and-first-run-flow)
+- [Actions](#actions)
+- [Tasks](#tasks)
+- [Health Checks](#health-checks)
+- [Backups and Restore](#backups-and-restore)
+- [Limitations and Differences](#limitations-and-differences)
+- [Quick Reference for AI Consumers](#quick-reference-for-ai-consumers)
+
+---
+
+## Image and Container Runtime
+
+The package runs the unmodified release image of dvb-WarpPool, which ships the `dvb-warppool-tune` binary with the WarpTune page embedded. It is the same image that the pool's StartOS package and both Umbrel apps use.
+
+| Property      | Value                                       |
+| ------------- | ------------------------------------------- |
+| Image         | `git.warppool.org/dvb-projekt/dvb-warppool` |
+| Architectures | x86_64, aarch64                             |
+| Subcontainer  | `warptune-sub` (one)                        |
+| Command       | `dvb-warppool-tune desktop`                 |
+
+Daemons in `main.ts`:
+
+| ID        | Kind    | Purpose                                               |
+| --------- | ------- | ----------------------------------------------------- |
+| `prepare` | oneshot | Creates `config/` on the volume and removes the lock file of an earlier run (StartOS runs one instance; after a power loss the old lock could block the start) |
+| `primary` | daemon  | WarpTune: the regulator, the snapshot and the page    |
+
+The daemon gets 60 seconds to stop: on a stop it writes every live miner back to its hand point first.
+
+The command never carries `--live`. `desktop` creates an empty configuration when there is none (no miners, the process-wide live switch off), so a fresh install writes to no miner. A miner is switched live on the page, one miner at a time.
+
+Environment the package sets:
+
+| Variable                       | Value                             | Purpose                                                                        |
+| ------------------------------ | --------------------------------- | ------------------------------------------------------------------------------ |
+| `DVB_WARPTUNE_CONFIG`          | `/warptune/config/warptune.toml`  | The configuration; everything WarpTune writes lies beside it                   |
+| `DVB_WARPTUNE_BIND`            | `0.0.0.0:8766`                    | The snapshot listener, whatever an imported file's `[sidecar] bind` says; no page there |
+| `DVB_WARPTUNE_PROXY_LISTEN`    | `0.0.0.0:8767`                    | The page and its API for browsers on the LAN                                   |
+| `DVB_WARPTUNE_PROXY_AUTH_FILE` | `/warptune/page-auth`             | Makes that listener ask for the page password (see below)                          |
+| `DVB_WARPTUNE_POOL_API`        | `http://startos.internal:<port>`  | Only with the pool coupling on and the pool reachable: written as `[sidecar] pool_api` |
+| `DVB_WARPTUNE_DROP_POOL_API`   | the address last written          | Only with the pool coupling off: removes that address from `[sidecar] pool_api` |
+| `DVB_WARPTUNE_LOG`             | `info`                            | Log level                                                                      |
+| `TZ`                           | `UTC` or the chosen zone          | Schedules and tariff slots are local times                                     |
+
+## Volume and Data Layout
+
+The package keeps all of WarpTune's state on one volume and mounts nothing from other services.
+
+| Volume | Mount Point | Purpose                                                        |
+| ------ | ----------- | -------------------------------------------------------------- |
+| `main` | `/warptune` | `config/` (WarpTune's own files), `page-auth`, `store.json`    |
+
+In `config/`: `warptune.toml` (settings and miners), `warptune.env` (tokens, mode 0600), `warptune-journal.jsonl` with its monthly archives `warptune-journal-YYYY-MM.jsonl.gz`, `warptune-hand-points.json`, `warptune-savings-held.json`, and `warptune-before-import-<date>/` folders with what an import replaced.
+
+## File Models
+
+The package reads and writes two files of its own. It has no file model for `warptune.toml`: WarpTune edits that file itself and keeps its comments, and a file model would rewrite the whole file.
+
+| File         | Written by | Content                                                                    |
+| ------------ | ---------- | -------------------------------------------------------------------------- |
+| `page-auth`  | package    | One line, `sha256:<hex>` of the page password                              |
+| `store.json` | package    | `couplePool`, `lastPoolApi`, `timeZone`                                    |
+
+The one key of `warptune.toml` the package manages, `[sidecar] pool_api`, is set by WarpTune itself when it starts, from the two `POOL_API` variables above.
+
+## Dependencies
+
+WarpTune needs no other service. It can work together with dvb-WarpPool on the same server.
+
+| Dependency     | Required                        | Kind   | Health checks | Why                                                                     |
+| -------------- | ------------------------------- | ------ | ------------- | ----------------------------------------------------------------------- |
+| `dvb-warppool` | no; only with the pool coupling | exists | none          | Share and reject counts per miner; electricity price and solar surplus  |
+
+- **Pool coupling on**: `main.ts` asks StartOS for the bridge address of the pool's GET-only API (host `main`, port 18339, plain HTTP) and hands it to WarpTune as `DVB_WARPTUNE_POOL_API`. WarpTune writes it into `[sidecar] pool_api` when the file says something else, so the page shows it and offers energy mode. The traffic stays on the server's internal bridge: nothing is sent over the LAN and there is no certificate to trust. StartOS may assign the pool a different bridge port; `main.ts` watches the address and restarts WarpTune when it changes.
+- **Pool coupling on, pool missing or not started yet**: WarpTune starts without the variable and logs a warning; when the address appears, `main.ts` runs again (so after a server boot in which WarpTune starts before the pool, live miners take one extra round trip over their hand point). An address already in `warptune.toml` stays there, and WarpTune reports the pool as unreachable until it answers.
+- **Pool coupling off**: the dependency is not declared. `main.ts` hands WarpTune the address it wrote last as `DVB_WARPTUNE_DROP_POOL_API`, and WarpTune removes `[sidecar] pool_api` if it is exactly that address. An address the user typed on the page (a pool on another machine) is left alone. While `warptune.toml` still needs a pool (energy mode on, or the push to the pool), WarpTune does not remove the address, because the file would no longer be valid; it logs a warning at every start and keeps reading the pool. The action's description tells the user to switch energy mode off first.
+- **Default**: on a fresh install the coupling is on when the `dvb-warppool` service is already installed, off otherwise. Updates and restores keep the stored choice.
+- The dependency is `exists`, not `running`, and `main.ts` never checks it: a stopped or updating pool must not stop a regulator that holds miners at a temperature target. Without the pool's data WarpTune falls back to the miners' own share counters.
+
+## Network Access and Interfaces
+
+The package declares one host (`main`) with two bindings.
+
+| Interface ID | Internal port | Preferred external | Protocol                 | Notes                                                    |
+| ------------ | ------------- | ------------------ | ------------------------ | -------------------------------------------------------- |
+| `ui`         | 8767          | (assigned)         | HTTP, StartOS adds HTTPS | The page and its API; WarpTune's own page password       |
+| `snapshot`   | 8766          | 8766               | raw TCP, `http://`       | `GET /snapshot`, `/healthz`, `/version`; `POST /calib/…` |
+
+**The page password.** On Umbrel the page sits behind the Umbrel login. A StartOS interface has no login in front of it, and other services on the same server reach a container port directly, past the StartOS proxy. A page that can switch miners live must not be open to anyone on the LAN or to another service, so the password check is in WarpTune itself: with `--proxy-auth-file` the listener on 8767 serves nothing (page, files, API) without HTTP Basic credentials whose password hashes to the line in `page-auth`. The file is read on every request, so a reset takes effect at once and needs no restart. If the file is missing or malformed the listener answers 503 to everyone. The checks WarpTune makes behind an authenticating proxy still apply in addition: a per-process session token and same-origin checks on every API call.
+
+The password is 24 random characters from the action; the user cannot choose one. That is why a plain SHA-256 in the file and no throttle on wrong passwords are sound. Only the password is checked; the username `warptune` is what the action shows for the browser's prompt.
+
+**The snapshot port** is the read-only view the Devices page of a dvb-WarpPool shows, and it takes the pool's calibration commands (`POST /calib/…`), which WarpTune refuses without its control token. It is bound as raw TCP, so it is plain HTTP on the LAN as on every other WarpTune install: a pool on another machine reads it without having to trust the server's Root CA. With a page-password file WarpTune serves the page and its API on port 8767 only; on this port every other path answers 404, to loopback peers as well.
+
+**Outbound.** WarpTune reaches the miners on the LAN from its container (HTTP, and TCP 4028 for an Avalon Q).
+
+## Installation and First-Run Flow
+
+1. Install → one critical task: **Create Page Password**. On a server that already has dvb-WarpPool installed, the pool coupling is switched on.
+2. **Create Page Password** makes a random password, has the image's own `dvb-warppool-tune hash-page-password` hash it (the password goes in on stdin) and writes the line to `page-auth`. The password is shown once.
+3. Start. `main.ts` refuses to start without `page-auth`. WarpTune creates an empty configuration: no miners, dry run.
+4. The user opens the page, adds miners by sweeping a network range they enter, or by IP address, and switches a miner live on its card when they want it regulated.
+
+**Moving from another WarpTune.** The page "Move" imports the export file of a WarpTune Desktop or Umbrel install: settings, miners, journal, calibrations and hand points. Tokens are not in the file. After an import the process-wide live switch and every miner's live switch are off. Only one WarpTune may regulate a miner; `instructions.md` tells the user to switch the other one off first.
+
+## Actions
+
+| ID              | Name                                        | Input          | Effect                                                                                  |
+| --------------- | ------------------------------------------- | -------------- | --------------------------------------------------------------------------------------- |
+| `page-password` | Create Page Password / Reset Page Password  | none           | New random password, shown once; writes `page-auth`; no restart                         |
+| `pool-coupling` | Pool Coupling                               | toggle         | Writes `store.json`; WarpTune restarts; the dependency on `dvb-warppool` appears or disappears |
+| `time-zone`     | Set Time Zone                               | IANA zone name | Checked against the image's zone database; writes `store.json`; WarpTune restarts       |
+
+A restart stops WarpTune cleanly, which writes every live miner back to its hand point, and regulation resumes after the start.
+
+## Tasks
+
+| Target      | Action          | Severity | When                             |
+| ----------- | --------------- | -------- | -------------------------------- |
+| own package | `page-password` | critical | No page password yet (install)   |
+
+## Health Checks
+
+| ID        | Shown as      | Check                   |
+| --------- | ------------- | ----------------------- |
+| `primary` | Regulator     | Port 8766 is listening  |
+| `ui`      | WarpTune Page | Port 8767 is listening  |
+
+The state of each miner is shown on the page, not as a health check.
+
+## Backups and Restore
+
+The `main` volume is backed up as a whole: configuration and miners, tokens, the journal with its archives, hand points, calibrations and kept measurements, import backups, the page-password hash and the package's own settings. After a restore no task appears; the page password is the one from the time of the backup.
+
+A restore brings back the live switches as they were. StartOS leaves a restored service stopped, which gives the user the moment to make sure no other WarpTune regulates the same miners before they start it; `instructions.md` says so.
+
+## Limitations and Differences
+
+- **Not yet run on a StartOS server.** The package builds and type-checks; `AGENTS.md` lists what the first install has to show.
+- **No automatic search of the LAN.** mDNS does not cross the container bridge. The page asks for the network to sweep (the HTTP sweep reaches the LAN from the container) or a miner's IP address. Miners' `.local` names do not resolve.
+- **The page is reachable from the whole LAN**, behind the page password, instead of only from the machine WarpTune runs on.
+- **HTTP Basic authentication**: the browser's own prompt, no sign-out button; the browser forgets the password when it is closed. Programs that call the page's API need the same credentials.
+- **WarpTune runs as root inside its subcontainer** (the image's `warppool` user is not used): the package's file models write as root. The service's container itself is unprivileged.
+- **Time zone**: the container runs in UTC until the action **Set Time Zone** is used; a schedule entered before that is read as UTC.
+- **Showing WarpTune on the pool's Devices page** is not set up by the package. The pool's `[mining.tune] url` has to name the snapshot interface (plain HTTP, port 8766 unless reassigned), and the pool's calibration buttons need the control token on both sides. Whether a pool on the same server reaches the snapshot over the server's LAN address is not tested.
+- **The snapshot is plain HTTP**: read-only and without secrets, but anyone on the LAN can read which miners there are and how they run. The control token travels unencrypted when a pool on another machine sends a command.
+- **Other services on the same server** reach both ports directly. They can read the snapshot too; commands still need the control token, and the page asks for the password.
+- **Updates, start and stop** are done by StartOS. "Switch regulation off here" on the page "Move" works as on every other install; the service keeps running in dry run.
+- **Wording on the page**: the page was written for a computer or an Umbrel and says "this computer" in places.
+
+---
+
+## Quick Reference for AI Consumers
+
+```yaml
+package_id: dvb-warptune
+image: git.warppool.org/dvb-projekt/dvb-warppool # tag not stated here; see the manifest
+architectures: [x86_64, aarch64]
+subcontainers: [warptune-sub]
+volumes:
+  main: /warptune
+file_models: [page-auth, store.json]
+startos_managed_env_vars:
+  - DVB_WARPTUNE_CONFIG
+  - DVB_WARPTUNE_BIND
+  - DVB_WARPTUNE_PROXY_LISTEN
+  - DVB_WARPTUNE_PROXY_AUTH_FILE
+  - DVB_WARPTUNE_POOL_API
+  - DVB_WARPTUNE_DROP_POOL_API
+  - DVB_WARPTUNE_LOG
+  - TZ
+dependencies:
+  dvb-warppool: { required: false, kind: exists, enabled_by: pool-coupling }
+interfaces:
+  ui: { type: ui, port: 8767, auth: page password (HTTP Basic) }
+  snapshot: { type: api, port: 8766, scheme: http }
+actions: [page-password, pool-coupling, time-zone]
+tasks:
+  - { action: page-password, severity: critical }
+health_checks: [primary, ui]
+starts_in: dry run
+```

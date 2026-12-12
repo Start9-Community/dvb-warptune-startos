@@ -1,0 +1,10 @@
+{
+  "name": "dvb-warptune-startos",
+  "private": true,
+  "scripts": {
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@start9labs/start-sdk": "5.0.1"
+  }
+}
