@@ -41,9 +41,9 @@ Pinned on purpose in `package.json`: `@start9labs/start-sdk` 5.0.1, the same as 
 The package runs the pool's image, which ships `dvb-warppool-tune`. The tag in `startos/manifest/index.ts` and the version in `startos/versions/current.ts` are **placeholders**: the package needs an image built from a commit that contains
 
 - the WarpTune page built into the image, and `--proxy-listen` (the "Move" and Umbrel-app change), and
-- `--proxy-auth-file`, `hash-page-password`, `--pool-api` and `--drop-pool-api` (added with this package).
+- `--proxy-auth-file`, `hash-page-password`, `--pool-api`, `--drop-pool-api` and `--dry-marker` (added with this package).
 
-With an older image the package builds, but the action **Create Page Password** fails and the page's port never opens. Before the package is installed anywhere: set the tag to the first release (or a `test-<sha>` image) that has both, and the version to match. For every later WarpPool release: change the tag, the version and the release notes, and build.
+With an older image the package builds, but the action **Create Page Password** fails and the page's port never opens. Before the package is published or installed outside a test server: set the tag to the first release (or a `test-<sha>` image) that has both, and the version to match. For every later WarpPool release: change the tag, the version and the release notes, and build.
 
 ## What the package relies on in WarpTune
 
@@ -52,24 +52,30 @@ With an older image the package builds, but the action **Create Page Password** 
 | `DVB_WARPTUNE_BIND` | `--bind`: the snapshot listener, whatever the config file says |
 | `DVB_WARPTUNE_PROXY_LISTEN` | `--proxy-listen`: the page for browsers that are not on the same machine |
 | `DVB_WARPTUNE_PROXY_AUTH_FILE` | `--proxy-auth-file`: HTTP Basic on that listener; the file is read on every request; missing or malformed file → 503 for everyone; the snapshot listener then serves no page and no `/ui/…` |
+| `DVB_WARPTUNE_DRY_MARKER` | `--dry-marker`: if the file exists at start, WarpTune switches `[sidecar] live` and every miner's `live` off, then deletes the file; it does not start if either step fails |
 | `DVB_WARPTUNE_POOL_API` | `--pool-api`: written as `[sidecar] pool_api` at every start when the file differs |
 | `DVB_WARPTUNE_DROP_POOL_API` | `--drop-pool-api`: removes `[sidecar] pool_api` at start when it is exactly this address, unless the file still needs a pool (energy mode, pool push) |
 
 The pool's package id (`dvb-warppool`), host id (`main`) and API port (18339) are constants in `startos/utils.ts`; keep them in step with `packaging/startos/`.
 
-## Not tested on a server yet
+## Tested on a server, and what is left
 
-The package was built and type-checked, and the Rust side has unit tests, but it has not been installed on a StartOS server. The first install has to show:
+Commit 6f6ccf1c was installed on a test server (StartOS 0.4.3, aarch64, an image built from the branch) and passed:
 
-1. The task **Create Page Password** runs, and the service does not start without it.
-2. The page opens over the HTTPS address, the browser asks for the password, and the page **works** after that. The page's API checks that `Origin` names the host of the request (`Host` or `X-Forwarded-Host`); whether the StartOS proxy passes the browser's `Host` on is not known. If every API call is answered with 403 "cross-site request refused", that is the reason.
-3. A file import on the page **Move** passes the StartOS proxy (an export with journal archives is 10 to 20 MB).
-4. `curl http://<server>:8766/snapshot` answers from the LAN. `curl -H 'Host: localhost:8766' http://<server>:8766/ui/session` and the same for `/` get 404, from the LAN and from another service's container. The page's port without a password gets 401, from the LAN and from another service's container (`<container>:8767`).
-5. With dvb-WarpPool installed first: the coupling is on after the install, `warptune.toml` has `pool_api = "http://startos.internal:<port>"`, and the page offers energy mode. Switched off by the action: the key is gone after the restart.
-6. The search over a network range finds miners; a miner added there stays in dry run.
-7. **Set Time Zone**: an unknown name is refused; the log's times and a schedule follow the zone.
-8. Backup, uninstall, restore: the page password, miners, journal and hand points are back, and StartOS leaves the restored service **stopped** (the README and `instructions.md` rely on that: a restore brings the live switches back).
-9. Stop the service's container hard (or cut the power) and start again: WarpTune starts; the `prepare` step has removed the old `warptune.lock`.
+- no start without the page password; 401 without a password or with a wrong one, 200 with the right one; the page works behind the StartOS proxy (the proxy passes the browser's `Host` on, so the same-origin check holds);
+- export, import check and a 20 MB upload through the proxy;
+- from the LAN: `:8766/snapshot` 200, `/` and `/ui/session` on that port 404; from another service's container, port 8767 without a password 401;
+- pool coupling: `pool_api = "http://startos.internal:<port>"`, reachable from the container;
+- the sweep over a network range found miners, and an added miner stayed in dry run;
+- **Set Time Zone**: an unknown name is refused, a known one restarts WarpTune;
+- backup, uninstall, restore: page password, miners and pool coupling are back. Whether StartOS starts a restored service on its own was not established; a restore now comes up in dry run either way (`--dry-marker`, added after this test).
+
+Still to show, on an image that has `--dry-marker`:
+
+1. Restore a backup that holds a miner with `live = true` (a config edited by hand is enough; no miner has to be written to): after the restore the page shows dry run, `warptune.toml` has `live = false` everywhere, the log has a line that starts with "dry run after a restore", and `dry-after-restore` is gone.
+2. Stop the service's container hard (or cut the power) and start again: WarpTune starts; the `prepare` step has removed the old `warptune.lock`.
+3. A schedule follows the zone set with **Set Time Zone**.
+4. Switching the pool coupling off removes `pool_api` after the restart (with energy mode off).
 
 Nothing in this list needs a miner switched live.
 

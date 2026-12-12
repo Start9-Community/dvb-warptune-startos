@@ -60,6 +60,7 @@ Environment the package sets:
 | `DVB_WARPTUNE_BIND`            | `0.0.0.0:8766`                    | The snapshot listener, whatever an imported file's `[sidecar] bind` says; no page there |
 | `DVB_WARPTUNE_PROXY_LISTEN`    | `0.0.0.0:8767`                    | The page and its API for browsers on the LAN                                   |
 | `DVB_WARPTUNE_PROXY_AUTH_FILE` | `/warptune/page-auth`             | Makes that listener ask for the page password (see below)                          |
+| `DVB_WARPTUNE_DRY_MARKER`      | `/warptune/dry-after-restore`     | If the file exists at start: every live switch is switched off first, then the file is deleted |
 | `DVB_WARPTUNE_POOL_API`        | `http://startos.internal:<port>`  | Only with the pool coupling on and the pool reachable: written as `[sidecar] pool_api` |
 | `DVB_WARPTUNE_DROP_POOL_API`   | the address last written          | Only with the pool coupling off: removes that address from `[sidecar] pool_api` |
 | `DVB_WARPTUNE_LOG`             | `info`                            | Log level                                                                      |
@@ -71,18 +72,19 @@ The package keeps all of WarpTune's state on one volume and mounts nothing from 
 
 | Volume | Mount Point | Purpose                                                        |
 | ------ | ----------- | -------------------------------------------------------------- |
-| `main` | `/warptune` | `config/` (WarpTune's own files), `page-auth`, `store.json`    |
+| `main` | `/warptune` | `config/` (WarpTune's own files), `page-auth`, `store.json` and, after a restore, `dry-after-restore` |
 
 In `config/`: `warptune.toml` (settings and miners), `warptune.env` (tokens, mode 0600), `warptune-journal.jsonl` with its monthly archives `warptune-journal-YYYY-MM.jsonl.gz`, `warptune-hand-points.json`, `warptune-savings-held.json`, and `warptune-before-import-<date>/` folders with what an import replaced.
 
 ## File Models
 
-The package reads and writes two files of its own. It has no file model for `warptune.toml`: WarpTune edits that file itself and keeps its comments, and a file model would rewrite the whole file.
+The package has three files of its own. It has no file model for `warptune.toml`: WarpTune edits that file itself and keeps its comments, and a file model would rewrite the whole file.
 
 | File         | Written by | Content                                                                    |
 | ------------ | ---------- | -------------------------------------------------------------------------- |
 | `page-auth`  | package    | One line, `sha256:<hex>` of the page password                              |
 | `store.json` | package    | `couplePool`, `lastPoolApi`, `timeZone`                                    |
+| `dry-after-restore` | package (restore), deleted by WarpTune | A marker, see [Backups and Restore](#backups-and-restore) |
 
 The one key of `warptune.toml` the package manages, `[sidecar] pool_api`, is set by WarpTune itself when it starts, from the two `POOL_API` variables above.
 
@@ -113,7 +115,7 @@ The package declares one host (`main`) with two bindings.
 
 The password is 24 random characters from the action; the user cannot choose one. That is why a plain SHA-256 in the file and no throttle on wrong passwords are sound. Only the password is checked; the username `warptune` is what the action shows for the browser's prompt.
 
-**The snapshot port** is the read-only view the Devices page of a dvb-WarpPool shows, and it takes the pool's calibration commands (`POST /calib/…`), which WarpTune refuses without its control token. It is bound as raw TCP, so it is plain HTTP on the LAN as on every other WarpTune install: a pool on another machine reads it without having to trust the server's Root CA. With a page-password file WarpTune serves the page and its API on port 8767 only; on this port every other path answers 404, to loopback peers as well.
+**The snapshot port** is the read-only view the Devices page of a dvb-WarpPool shows, and it takes the pool's calibration commands (`POST /calib/…`), which WarpTune refuses without its control token. It is bound as raw TCP, so it is plain HTTP on the LAN as on every other WarpTune install: a pool on another machine reads it without having to trust the server's Root CA. With a page-password file WarpTune serves the page and its API on port 8767 only; on the snapshot port the page's paths answer 404, even to loopback peers.
 
 **Outbound.** WarpTune reaches the miners on the LAN from its container (HTTP, and TCP 4028 for an Avalon Q).
 
@@ -155,11 +157,11 @@ The state of each miner is shown on the page, not as a health check.
 
 The `main` volume is backed up as a whole: configuration and miners, tokens, the journal with its archives, hand points, calibrations and kept measurements, import backups, the page-password hash and the package's own settings. After a restore no task appears; the page password is the one from the time of the backup.
 
-A restore brings back the live switches as they were. StartOS leaves a restored service stopped, which gives the user the moment to make sure no other WarpTune regulates the same miners before they start it; `instructions.md` says so.
+**A restore comes up in dry run.** The backup holds the live switches as they were, while another WarpTune may have taken those miners over since, and the package does not rely on StartOS leaving a restored service stopped. So on a restore the package writes the marker file `dry-after-restore`, and WarpTune (`--dry-marker`), before anything else at its next start, switches `[sidecar] live` and every miner's `live` off in `warptune.toml` and deletes the marker. If `warptune.toml` cannot be changed, WarpTune does not start and the marker stays; the same holds if the marker cannot be deleted. Everything else is as in the backup; the user switches each miner live again on its card.
 
 ## Limitations and Differences
 
-- **Not yet run on a StartOS server.** The package builds and type-checks; `AGENTS.md` lists what the first install has to show.
+- **Tested on one test server (aarch64)**; `AGENTS.md` lists what passed and what is still to show, including the dry run after a restore.
 - **No automatic search of the LAN.** mDNS does not cross the container bridge. The page asks for the network to sweep (the HTTP sweep reaches the LAN from the container) or a miner's IP address. Miners' `.local` names do not resolve.
 - **The page is reachable from the whole LAN**, behind the page password, instead of only from the machine WarpTune runs on.
 - **HTTP Basic authentication**: the browser's own prompt, no sign-out button; the browser forgets the password when it is closed. Programs that call the page's API need the same credentials.
@@ -182,12 +184,13 @@ architectures: [x86_64, aarch64]
 subcontainers: [warptune-sub]
 volumes:
   main: /warptune
-file_models: [page-auth, store.json]
+file_models: [page-auth, store.json, dry-after-restore]
 startos_managed_env_vars:
   - DVB_WARPTUNE_CONFIG
   - DVB_WARPTUNE_BIND
   - DVB_WARPTUNE_PROXY_LISTEN
   - DVB_WARPTUNE_PROXY_AUTH_FILE
+  - DVB_WARPTUNE_DRY_MARKER
   - DVB_WARPTUNE_POOL_API
   - DVB_WARPTUNE_DROP_POOL_API
   - DVB_WARPTUNE_LOG
@@ -202,4 +205,5 @@ tasks:
   - { action: page-password, severity: critical }
 health_checks: [primary, ui]
 starts_in: dry run
+after_restore: dry run
 ```

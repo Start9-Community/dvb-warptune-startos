@@ -22,7 +22,7 @@ export const poolCoupling = sdk.Action.withInput(
   async ({ effects }) => ({
     name: i18n('Pool Coupling'),
     description: i18n(
-      'Choose whether WarpTune works together with the dvb-WarpPool service on this server. Before you switch this off, switch energy mode off on the WarpTune page: while energy mode is on, WarpTune keeps the pool address.',
+      'Choose whether WarpTune works together with the dvb-WarpPool service on this server. Before you switch this off, switch energy mode off on the WarpTune page: while energy mode is on, WarpTune keeps the pool address and goes on reading the pool.',
     ),
     warning: i18n(
       'WarpTune restarts. Miners that are live are set back to their hand point for the duration of the restart and regulated again afterwards.',

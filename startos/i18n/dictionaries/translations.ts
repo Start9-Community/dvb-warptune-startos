@@ -14,7 +14,7 @@ export default {
     9: 'dvb-WarpPool auf diesem Server nutzen',
     10: 'WarpTune liest die Nur-Lese-API des Pools über das interne Netz des Servers: Share- und Reject-Zahlen je Miner sowie Strompreis und Solarüberschuss, die der Energiemodus braucht. Ist die Kopplung ausgeschaltet, urteilt WarpTune nach den eigenen Share-Zählern der Miner oder nach einem Pool, dessen Adresse du auf der Seite „Miner hinzufügen“ einträgst.',
     11: 'Pool-Kopplung',
-    12: 'Legt fest, ob WarpTune mit dem Dienst dvb-WarpPool auf diesem Server zusammenarbeitet. Schalte vor dem Ausschalten den Energiemodus auf der WarpTune-Seite aus: Solange der Energiemodus eingeschaltet ist, behält WarpTune die Pool-Adresse.',
+    12: 'Legt fest, ob WarpTune mit dem Dienst dvb-WarpPool auf diesem Server zusammenarbeitet. Schalte vor dem Ausschalten den Energiemodus auf der WarpTune-Seite aus: Solange der Energiemodus eingeschaltet ist, behält WarpTune die Pool-Adresse und liest den Pool weiter.',
     13: 'WarpTune startet neu. Miner, die live sind, gehen für die Dauer des Neustarts auf ihren Handpunkt zurück und werden danach wieder geregelt.',
     14: 'Zeitzone',
     15: 'Der Name deiner Zeitzone wie in der IANA-Liste, zum Beispiel Europe/Berlin oder America/New_York. Standard ist UTC.',

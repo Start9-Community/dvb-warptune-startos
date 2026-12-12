@@ -5,6 +5,7 @@ import { sdk } from './sdk'
 import {
   configDir,
   configPath,
+  dryMarkerPath,
   pageAuthPath,
   poolApiPort,
   poolHostId,
@@ -59,6 +60,8 @@ export const main = sdk.setupMain(async ({ effects }) => {
     // directly, past the StartOS proxy, so the password is WarpTune's own.
     DVB_WARPTUNE_PROXY_LISTEN: `0.0.0.0:${uiPort}`,
     DVB_WARPTUNE_PROXY_AUTH_FILE: pageAuthPath,
+    // after a restore (init/seedFiles.ts): everything to dry run first
+    DVB_WARPTUNE_DRY_MARKER: dryMarkerPath,
     DVB_WARPTUNE_LOG: 'info',
     // schedules and tariff slots are local times
     TZ: timeZone,

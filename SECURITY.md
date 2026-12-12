@@ -30,6 +30,8 @@ Besides WarpTune itself, reports may cover what this package adds:
   that serves the page or its API without it;
 - the actions (page password, pool coupling, time zone) and what they
   write to the service's volume;
+- the dry run after a restore: a way to make a restored service write
+  to a miner before its owner switches that miner live again;
 - the service interfaces and which ports StartOS exposes;
 - how the package reaches the dvb-WarpPool service;
 - what a backup holds and what a restore brings back.

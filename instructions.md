@@ -65,8 +65,8 @@ A StartOS backup of dvb-WarpTune contains everything: settings and miners, token
 
 After a restore:
 
-- **Start** dvb-WarpTune: StartOS leaves a restored service stopped.
-- Miners that were live at the time of the backup are live again. If another WarpTune has taken over those miners in the meantime, switch them to dry run here or switch the other one off.
+- Start dvb-WarpTune if StartOS has left it stopped. **Every miner is in dry run**, whatever state it was in at the time of the backup. Another WarpTune may regulate your miners by now, so WarpTune writes to no miner until you switch it live on its card again.
+- Before you do that, make sure no other WarpTune regulates that miner (see "Only one WarpTune per miner").
 - Open the page again from the **Interfaces** page (StartOS may assign it a new port) and sign in with the page password you had at the time of the backup.
 
 ## Documentation

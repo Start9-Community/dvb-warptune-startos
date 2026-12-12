@@ -1,3 +1,4 @@
+import { dryMarker } from '../fileModels/pageAuth'
 import { storeJson } from '../fileModels/store.json'
 import { sdk } from '../sdk'
 import { poolPackageId } from '../utils'
@@ -15,4 +16,9 @@ export const seedFiles = sdk.setupOnInit(async (effects, kind) => {
   } else {
     await storeJson.merge(effects, {})
   }
+  // The backup holds the live switches as they were, and another WarpTune
+  // may regulate those miners by now. So a restore always comes up in dry
+  // run, like an import, whether or not StartOS starts the service itself.
+  if (kind === 'restore')
+    await dryMarker.write(effects, 'restored: start in dry run\n')
 })
