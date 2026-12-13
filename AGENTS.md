@@ -68,14 +68,18 @@ Commit 6f6ccf1c was installed on a test server (StartOS 0.4.3, aarch64, an image
 - pool coupling: `pool_api = "http://startos.internal:<port>"`, reachable from the container;
 - the sweep over a network range found miners, and an added miner stayed in dry run;
 - **Set Time Zone**: an unknown name is refused, a known one restarts WarpTune;
-- backup, uninstall, restore: page password, miners and pool coupling are back. Whether StartOS starts a restored service on its own was not established; a restore now comes up in dry run either way (`--dry-marker`, added after this test).
+- backup, uninstall, restore: page password, miners and pool coupling are back. Whether StartOS starts a restored service on its own was not established; a restore comes up in dry run either way (`--dry-marker`, added after this test and tested below).
 
-Still to show, on an image that has `--dry-marker`:
+Commit 5eee0f7c (the first with `--dry-marker`) was installed on the same server and passed:
 
-1. Restore a backup that holds a miner with `live = true` (a config edited by hand is enough; no miner has to be written to): after the restore the page shows dry run, `warptune.toml` has `live = false` everywhere, the log has a line that starts with "dry run after a restore", and `dry-after-restore` is gone.
-2. Stop the service's container hard (or cut the power) and start again: WarpTune starts; the `prepare` step has removed the old `warptune.lock`.
-3. A schedule follows the zone set with **Set Time Zone**.
-4. Switching the pool coupling off removes `pool_api` after the restart (with energy mode off).
+- the dry run after a restore: a backup taken with one miner at `live = true` in `warptune.toml` (edited by hand; `[sidecar] live` off), then uninstall, restore and start. The log had the line "dry run after a restore" naming that miner, the miner was back at `live = false`, `dry-after-restore` was gone, and page password and pool coupling were back.
+
+Still to show:
+
+1. Stop the service's container hard (or cut the power) and start again: WarpTune starts; the `prepare` step has removed the old `warptune.lock`.
+2. A schedule follows the zone set with **Set Time Zone**.
+3. Switching the pool coupling off removes `pool_api` after the restart (with energy mode off).
+4. The dry run after a restore with `[sidecar] live` on as well.
 
 Nothing in this list needs a miner switched live.
 
