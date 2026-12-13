@@ -72,16 +72,17 @@ Commit 6f6ccf1c was installed on a test server (StartOS 0.4.3, aarch64, an image
 
 Commit 5eee0f7c (the first with `--dry-marker`) was installed on the same server and passed:
 
-- the dry run after a restore: a backup taken with one miner at `live = true` in `warptune.toml` (edited by hand; `[sidecar] live` off), then uninstall, restore and start. The log had the line "dry run after a restore" naming that miner, the miner was back at `live = false`, `dry-after-restore` was gone, and page password and pool coupling were back.
+- the dry run after a restore: a backup taken with one miner at `live = true` in `warptune.toml` (edited by hand; `[sidecar] live` off), then uninstall, restore and start. The log had the line "dry run after a restore" naming that miner, the miner was back at `live = false`, `dry-after-restore` was gone, and page password and pool coupling were back;
+- the same restore with `[sidecar] live` on and no miner live: the log named the main switch, `[sidecar] live` was `false` afterwards, the marker was gone;
+- **Pool Coupling** off (energy mode off): WarpTune restarted, the log had "`[sidecar] pool_api` removed", and `pool_api` was gone from `warptune.toml`; switched on again, the address was back;
+- a hard stop: after `kill -9` StartOS restarted WarpTune at once, and WarpTune took over the lock of the dead process itself. For the power-loss case a live process id was written into `warptune.lock` before a restart of the service: the `prepare` step removed the lock and WarpTune started;
+- **Set Time Zone**, in part: the WarpTune process has `TZ` set to the chosen zone, and the zone file is in the image.
 
 Still to show:
 
-1. Stop the service's container hard (or cut the power) and start again: WarpTune starts; the `prepare` step has removed the old `warptune.lock`.
-2. A schedule follows the zone set with **Set Time Zone**.
-3. Switching the pool coupling off removes `pool_api` after the restart (with energy mode off).
-4. The dry run after a restore with `[sidecar] live` on as well.
+1. A schedule window switches at the local time of the zone set with **Set Time Zone**. Schedules exist for the Avalon Q only, and the test server had none.
 
-Nothing in this list needs a miner switched live.
+This needs no miner switched live.
 
 ## Version tags
 
