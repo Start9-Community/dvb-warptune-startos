@@ -161,7 +161,7 @@ The `main` volume is backed up as a whole: configuration and miners, tokens, the
 
 ## Limitations and Differences
 
-- **Tested on one test server (aarch64)**; `AGENTS.md` lists what passed and what is still to show.
+- **Tested on one test server (aarch64)**; `AGENTS.md` lists what passed.
 - **No automatic search of the LAN.** mDNS does not cross the container bridge. The page asks for the network to sweep (the HTTP sweep reaches the LAN from the container) or a miner's IP address. Miners' `.local` names do not resolve.
 - **The page is reachable from the whole LAN**, behind the page password, instead of only from the machine WarpTune runs on.
 - **HTTP Basic authentication**: the browser's own prompt, no sign-out button; the browser forgets the password when it is closed. Programs that call the page's API need the same credentials.

@@ -58,7 +58,7 @@ With an older image the package builds, but the action **Create Page Password** 
 
 The pool's package id (`dvb-warppool`), host id (`main`) and API port (18339) are constants in `startos/utils.ts`; keep them in step with `packaging/startos/`.
 
-## Tested on a server, and what is left
+## Tested on a server
 
 Commit 6f6ccf1c was installed on a test server (StartOS 0.4.3, aarch64, an image built from the branch) and passed:
 
@@ -76,13 +76,9 @@ Commit 5eee0f7c (the first with `--dry-marker`) was installed on the same server
 - the same restore with `[sidecar] live` on and no miner live: the log named the main switch, `[sidecar] live` was `false` afterwards, the marker was gone;
 - **Pool Coupling** off (energy mode off): WarpTune restarted, the log had "`[sidecar] pool_api` removed", and `pool_api` was gone from `warptune.toml`; switched on again, the address was back;
 - a hard stop: after `kill -9` StartOS restarted WarpTune at once, and WarpTune took over the lock of the dead process itself. For the power-loss case a live process id was written into `warptune.lock` before a restart of the service: the `prepare` step removed the lock and WarpTune started;
-- **Set Time Zone**, in part: the WarpTune process has `TZ` set to the chosen zone, and the zone file is in the image.
+- **Set Time Zone**: with the zone set to Europe/Berlin and an Avalon Q added in dry run with a schedule window from 05:00 to 05:30, `/snapshot` showed the window active from 04:00 to 04:30 UTC, which is 05:00 to 05:30 in Berlin, and not active after that. Nothing was written to the miner.
 
-Still to show:
-
-1. A schedule window switches at the local time of the zone set with **Set Time Zone**. Schedules exist for the Avalon Q only, and the test server had none.
-
-This needs no miner switched live.
+Nothing from the list of things to show is left. None of these tests needed a miner switched live.
 
 ## Version tags
 
