@@ -14,7 +14,7 @@ const pool = sdk.Dependency.optional(poolPackageId, {
     icon: 'https://raw.githubusercontent.com/dvb-projekt/warppool-startos/main/icon.png',
   },
   // the first package version of the pool
-  versionRange: '>=1.55.0:0',
+  versionRange: '>=1.56.0:0',
   kind: 'exists',
   enabled: async ({ effects }) =>
     (await storeJson.read((s) => s.couplePool).const(effects)) ?? false,

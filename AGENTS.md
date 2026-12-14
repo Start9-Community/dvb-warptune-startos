@@ -36,14 +36,9 @@ make install    # build and sideload to the server set in the workspace's config
 
 Pinned on purpose in `package.json`: `@start9labs/start-sdk` 5.0.1, the same as the pool's package. SDK 5 sets the package's minimum OS version to StartOS 0.4.3 (`osVersion` in the built manifest). `assets/` is empty and only there because the packer needs the directory.
 
-## The image tag is a placeholder
+## The image tag follows the WarpPool release
 
-The package runs the pool's image, which ships `dvb-warppool-tune`. The tag in `startos/manifest/index.ts` and the version in `startos/versions/current.ts` are **placeholders**: the package needs an image built from a commit that contains
-
-- the WarpTune page built into the image, and `--proxy-listen` (the "Move" and Umbrel-app change), and
-- `--proxy-auth-file`, `hash-page-password`, `--pool-api`, `--drop-pool-api` and `--dry-marker` (added with this package).
-
-With an older image the package builds, but the action **Create Page Password** fails and the page's port never opens. Before the package is published or installed outside a test server: set the tag to the first release (or a `test-<sha>` image) that has both, and the version to match. For every later WarpPool release: change the tag, the version and the release notes, and build.
+The package runs the pool's image, which ships `dvb-warppool-tune`. It needs 1.56.0 or later: older images lack the WarpTune page, `--proxy-listen`, `--proxy-auth-file`, `hash-page-password`, `--pool-api`, `--drop-pool-api` and `--dry-marker`. With an older image the package builds, but the action **Create Page Password** fails and the page's port never opens. For every WarpPool release: change the tag in `startos/manifest/index.ts`, the version and the release notes in `startos/versions/current.ts`, and build. To test an unreleased commit, put its `test-<sha>` image in the tag for the test build only.
 
 ## What the package relies on in WarpTune
 

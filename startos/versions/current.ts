@@ -1,7 +1,7 @@
 import { IMPOSSIBLE, VersionInfo } from '@start9labs/start-sdk'
 
 export const current = VersionInfo.of({
-  version: '1.55.0:0',
+  version: '1.56.0:0',
   releaseNotes: {
     en_US:
       'First StartOS package of dvb-WarpTune. Dry run after the install; an export from WarpTune Desktop or the Umbrel app can be imported on the page "Move".',

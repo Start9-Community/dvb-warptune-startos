@@ -13,10 +13,10 @@ export const manifest = setupManifest({
   volumes: ['main'],
   images: {
     // The pool's image: it ships the dvb-warppool-tune binary with the
-    // WarpTune page embedded. PLACEHOLDER tag, see AGENTS.md.
+    // WarpTune page embedded. The tag follows the WarpPool release, see AGENTS.md.
     warptune: {
       source: {
-        dockerTag: 'git.warppool.org/dvb-projekt/dvb-warppool:1.55.0',
+        dockerTag: 'git.warppool.org/dvb-projekt/dvb-warppool:1.56.0',
       },
       arch: ['x86_64', 'aarch64'],
       emulateMissing: false,
