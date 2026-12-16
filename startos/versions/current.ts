@@ -1,15 +1,16 @@
-import { IMPOSSIBLE, VersionInfo } from '@start9labs/start-sdk'
+import { VersionInfo } from '@start9labs/start-sdk'
 
 export const current = VersionInfo.of({
-  version: '1.56.0:0',
+  version: '1.57.0:0',
   releaseNotes: {
     en_US:
-      'First StartOS package of dvb-WarpTune. Dry run after the install; an export from WarpTune Desktop or the Umbrel app can be imported on the page "Move".',
+      "dvb-WarpTune 1.57.0: a field for the control key on Add miners → Pool coupling, so the pool's calibration buttons work without editing files; the import names the tokens this computer does not have yet; a pause holds from the first reading, and lifting it no longer writes the hand point back to a miner that was regulated live before and after the pause.",
     de_DE:
-      'Erstes StartOS-Paket von dvb-WarpTune. Nach der Installation läuft WarpTune im Simulationsmodus; einen Export aus WarpTune Desktop oder der Umbrel-App importierst du auf der Seite „Umziehen“.',
+      'dvb-WarpTune 1.57.0: Ein Feld für den Steuer-Schlüssel auf der Seite „Miner hinzufügen“ unter „Pool-Kopplung“, damit die Einmess-Knöpfe des Pools funktionieren, ohne eine Datei zu bearbeiten; der Import nennt die Token, die auf diesem Rechner noch fehlen; eine Pause gilt ab dem ersten Messwert, und das Aufheben einer Pause schreibt den Handpunkt nicht mehr zurück, wenn der Miner davor und danach live geregelt war.',
   },
   migrations: {
-    up: async ({ effects }) => {},
-    down: IMPOSSIBLE,
+    // 1.57.0 changes neither the database nor the settings file.
+    up: async () => {},
+    down: async () => {},
   },
 })

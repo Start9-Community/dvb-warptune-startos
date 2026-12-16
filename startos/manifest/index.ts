@@ -16,7 +16,7 @@ export const manifest = setupManifest({
     // WarpTune page embedded. The tag follows the WarpPool release, see AGENTS.md.
     warptune: {
       source: {
-        dockerTag: 'git.warppool.org/dvb-projekt/dvb-warppool:1.56.0',
+        dockerTag: 'git.warppool.org/dvb-projekt/dvb-warppool:1.57.0',
       },
       arch: ['x86_64', 'aarch64'],
       emulateMissing: false,
