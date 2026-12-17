@@ -5,7 +5,7 @@ export const manifest = setupManifest({
   id: 'dvb-warptune',
   title: 'dvb-WarpTune',
   license: 'AGPL-3.0',
-  packageRepo: 'https://git.warppool.org/dvb-projekt/dvb-WarpPool',
+  packageRepo: 'https://github.com/dvb-projekt/warptune-startos',
   upstreamRepo: 'https://git.warppool.org/dvb-projekt/dvb-WarpPool',
   marketingUrl: 'https://warppool.org',
   donationUrl: 'https://warppool.org/donate/',
@@ -13,10 +13,12 @@ export const manifest = setupManifest({
   volumes: ['main'],
   images: {
     // The pool's image: it ships the dvb-warppool-tune binary with the
-    // WarpTune page embedded. The tag follows the WarpPool release, see AGENTS.md.
+    // WarpTune page embedded. Tag and digest follow the WarpPool release,
+    // see UPDATING.md.
     warptune: {
       source: {
-        dockerTag: 'git.warppool.org/dvb-projekt/dvb-warppool:1.57.0',
+        dockerTag:
+          'git.warppool.org/dvb-projekt/dvb-warppool:1.57.0@sha256:4402a55ecabe0b4977d79e1e051d1fe81a80b71024cd3066b67eea74f057ea19',
       },
       arch: ['x86_64', 'aarch64'],
       emulateMissing: false,

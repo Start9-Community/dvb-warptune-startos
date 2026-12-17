@@ -9,9 +9,9 @@ package does for users is in `README.md`; what users read inside StartOS is
 The package is developed in the main repository,
 [dvb-WarpPool](https://git.warppool.org/dvb-projekt/dvb-WarpPool), under
 `packaging/startos-warptune/`. Its sibling `packaging/startos/` is the
-package of the pool; the two share the image and the layout. A repository
-that holds only this folder is a copy of it; changes go to the main
-repository first.
+package of the pool; the two share the image and the layout. The public copy
+https://github.com/dvb-projekt/warptune-startos holds only this folder
+(`git subtree split`); changes go to the main repository first.
 
 ## Building
 
@@ -38,7 +38,7 @@ Pinned on purpose in `package.json`: `@start9labs/start-sdk` 5.0.1, the same as 
 
 ## The image tag follows the WarpPool release
 
-The package runs the pool's image, which ships `dvb-warppool-tune`. It needs 1.56.0 or later: older images lack the WarpTune page, `--proxy-listen`, `--proxy-auth-file`, `hash-page-password`, `--pool-api`, `--drop-pool-api` and `--dry-marker`. With an older image the package builds, but the action **Create Page Password** fails and the page's port never opens. For every WarpPool release: change the tag in `startos/manifest/index.ts`, the version and the release notes in `startos/versions/current.ts`, and build. To test an unreleased commit, put its `test-<sha>` image in the tag for the test build only.
+The package runs the pool's image, which ships `dvb-warppool-tune`. It needs 1.56.0 or later: older images lack the WarpTune page, `--proxy-listen`, `--proxy-auth-file`, `hash-page-password`, `--pool-api`, `--drop-pool-api` and `--dry-marker`. With an older image the package builds, but the action **Create Page Password** fails and the page's port never opens. For every WarpPool release, follow `UPDATING.md`: tag and digest in `startos/manifest/index.ts`, a new node in the version graph, release notes in every language, and build. To test an unreleased commit, put its `test-<sha>` image in the tag for the test build only.
 
 ## What the package relies on in WarpTune
 

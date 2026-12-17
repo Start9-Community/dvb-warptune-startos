@@ -11,7 +11,7 @@ const pool = sdk.Dependency.optional(poolPackageId, {
   description: poolDescription,
   metadata: {
     title: 'dvb-WarpPool',
-    icon: 'https://raw.githubusercontent.com/dvb-projekt/warppool-startos/main/icon.png',
+    icon: 'https://raw.githubusercontent.com/Start9-Community/dvb-warppool-startos/main/icon.webp',
   },
   // the first package version of the pool
   versionRange: '>=1.56.0:0',
