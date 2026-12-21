@@ -1,6 +1,6 @@
 # dvb-WarpTune
 
-WarpTune starts in **dry run**: it watches your miners and keeps a journal, and writes nothing to any miner. A miner is regulated only after you switch it live on its card.
+On a fresh install, WarpTune is in **dry run**: it watches your miners and keeps a journal without writing to them. Switch a miner live on its card to start regulating it. An ordinary restart keeps your live settings.
 
 ## Documentation
 
@@ -61,6 +61,7 @@ The manual describes WarpTune for every platform. On StartOS these points differ
 
 ## After a restore
 
+- If **Create Page Password** appears, run it before starting WarpTune.
 - Start dvb-WarpTune if StartOS has left it stopped. **Every miner is in dry run**, whatever state it was in at the time of the backup. Another WarpTune may regulate your miners by now, so WarpTune writes to no miner until you switch it live on its card again.
 - Before you do that, make sure no other WarpTune regulates that miner (see "Only one WarpTune per miner").
-- Open the page again from the **Interfaces** page (StartOS may assign it a new port) and sign in with the page password you had at the time of the backup.
+- Open the page again from the **Interfaces** page (StartOS may assign it a new port) and sign in with the password from the backup or the one you just created.

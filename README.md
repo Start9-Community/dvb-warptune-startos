@@ -140,18 +140,18 @@ Three actions, all available whether or not WarpTune is running. A restart stops
 
 One task.
 
-- **Create Page Password**, `critical`. Raised while `page-auth` is missing or empty, which blocks the start. Cleared by running the action. It returns only if the file is removed by hand; a restore brings the file back, so none appears then.
+- **Create Page Password**, `critical`. A missing or blank `page-auth` raises this task. StartOS stops WarpTune if it is running and blocks startup until the action succeeds.
 
 ## Health Checks
 
-Two checks, both a port-listening probe. The state of each miner is shown on the page, not as a health check.
+Both checks probe listening ports. Check each miner's card to see whether it is being regulated.
 
-- **Regulator** (`primary`): port 8766, with a 30-second grace period. A failure after that means WarpTune exited; the service log names why. After a restore the likely cause is a `warptune.toml` that could not be switched to dry run.
-- **WarpTune Page** (`ui`): port 8767, checked once the regulator is up. A failure while the regulator passes means the page's listener could not start; miners are still regulated.
+- **Regulator** (`primary`): port 8766, with a 30-second grace period. If it fails, check the service log for startup or listener errors. After a restore, check whether applying dry run blocked startup.
+- **WarpTune Page** (`ui`): port 8767, checked once the snapshot port is ready. WarpTune must bind both ports before it starts regulating. A passing check does not verify that the page answers requests.
 
 ## Backups and Restore
 
-The `main` volume is backed up as a whole: configuration and miners, tokens, the journal with its archives, hand points, calibrations and kept measurements, import backups, the page-password hash and the package's own settings. After a restore no task appears; the page password is the one from the time of the backup.
+The `main` volume is backed up as a whole: configuration and miners, tokens, the journal with its archives, hand points, calibrations and kept measurements, import backups, the page-password hash and the package's own settings. A restore brings back the password from the backup if one was set. Otherwise, **Create Page Password** appears before WarpTune can start.
 
 **A restore comes up in dry run.** The backup holds the live switches as they were, while another WarpTune may have taken those miners over since, and the package does not rely on StartOS leaving a restored service stopped. So on a restore the package writes the marker file `dry-after-restore`, and WarpTune (`--dry-marker`), before anything else at its next start, switches `[sidecar] live` and every miner's `live` off in `warptune.toml` and deletes the marker. If `warptune.toml` cannot be changed, WarpTune does not start and the marker stays; the same holds if the marker cannot be deleted. Everything else is as in the backup; the user switches each miner live again on its card.
 
