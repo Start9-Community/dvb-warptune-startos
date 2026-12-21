@@ -18,11 +18,4 @@ export const dryMarkerPath = `${volumeMountpoint}/${dryMarkerSubpath}`
 /** The name the browser's password prompt is given; WarpTune checks the password only. */
 export const pageUser = 'warptune'
 
-/**
- * The dvb-WarpPool package (packaging/startos): its id, its host and the
- * port of its GET-only API. Keep in step with that package's
- * `startos/utils.ts` and `startos/interfaces.ts`.
- */
 export const poolPackageId = 'dvb-warppool'
-export const poolHostId = 'main'
-export const poolApiPort = 18339

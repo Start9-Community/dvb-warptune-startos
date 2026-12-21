@@ -1,3 +1,5 @@
+import { mainHostId as poolHostId } from 'dvb-warppool-startos/startos/interfaces'
+import { apiPort as poolApiPort } from 'dvb-warppool-startos/startos/utils'
 import { pageAuth } from './fileModels/pageAuth'
 import { storeJson } from './fileModels/store.json'
 import { i18n } from './i18n'
@@ -7,8 +9,6 @@ import {
   configPath,
   dryMarkerPath,
   pageAuthPath,
-  poolApiPort,
-  poolHostId,
   poolPackageId,
   snapshotPort,
   uiPort,
@@ -53,9 +53,9 @@ export const main = sdk.setupMain(async ({ effects }) => {
   const env: Record<string, string> = {
     DVB_WARPTUNE_CONFIG: configPath,
     // Whatever an imported file's [sidecar] bind says, the container
-    // listens here. Snapshot only: with a page-password file WarpTune
+    // listens here, on IPv4 and IPv6. Snapshot only: with a page-password file WarpTune
     // serves the page on the listener below and nowhere else.
-    DVB_WARPTUNE_BIND: `0.0.0.0:${snapshotPort}`,
+    DVB_WARPTUNE_BIND: `[::]:${snapshotPort}`,
     // The page for browsers. Other services on this server reach this port
     // directly, past the StartOS proxy, so the password is WarpTune's own.
     DVB_WARPTUNE_PROXY_LISTEN: `0.0.0.0:${uiPort}`,

@@ -7,7 +7,7 @@ import { sdk } from '../sdk'
 // switch miners live and StartOS puts no login in front of it. A restored
 // backup or an update already has the password and gets no task.
 export const setupTasks = sdk.setupOnInit(async (effects) => {
-  if (!(await pageAuth.read().once())?.trim())
+  if (!(await pageAuth.read().const(effects))?.trim())
     await sdk.action.createOwnTask(effects, pagePassword, 'critical', {
       reason: i18n('Create the password for the WarpTune page'),
     })

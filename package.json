@@ -1,10 +1,10 @@
 {
   "name": "dvb-warptune-startos",
-  "private": true,
-  "scripts": {
-    "check": "tsc --noEmit"
-  },
   "dependencies": {
-    "@start9labs/start-sdk": "5.0.1"
+    "@start9labs/start-sdk": "5.0.1",
+    "dvb-warppool-startos": "github:Start9-Community/dvb-warppool-startos#next"
+  },
+  "overrides": {
+    "@start9labs/start-sdk": "$@start9labs/start-sdk"
   }
 }

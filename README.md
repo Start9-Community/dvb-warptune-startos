@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="icon.png" alt="dvb-WarpTune logo" width="21%">
+  <img src="icon.webp" alt="dvb-WarpTune logo" width="21%">
 </p>
 
 # dvb-WarpTune on StartOS
@@ -9,7 +9,7 @@
 > upstream documentation is accurate and fully applicable; see the
 > Documentation section of `instructions.md` for links.
 
-dvb-WarpTune is the open-source auto-clock of the [dvb-WarpPool](https://git.warppool.org/dvb-projekt/dvb-WarpPool) project: a sidecar that regulates Bitaxe-family miners (AxeOS, NerdOS, WarpAxe) and the Avalon Q over their own API. This is its StartOS package (`.s9pk`). For build instructions, see [`AGENTS.md`](AGENTS.md).
+dvb-WarpTune is the open-source auto-clock of the [dvb-WarpPool](https://git.warppool.org/dvb-projekt/dvb-WarpPool) project: a sidecar that regulates Bitaxe-family miners (AxeOS, NerdOS, WarpAxe) and the Avalon Q over their own API.
 
 ---
 
@@ -57,7 +57,7 @@ Environment the package sets:
 | Variable                       | Value                             | Purpose                                                                        |
 | ------------------------------ | --------------------------------- | ------------------------------------------------------------------------------ |
 | `DVB_WARPTUNE_CONFIG`          | `/warptune/config/warptune.toml`  | The configuration; everything WarpTune writes lies beside it                   |
-| `DVB_WARPTUNE_BIND`            | `0.0.0.0:8766`                    | The snapshot listener, whatever an imported file's `[sidecar] bind` says; no page there |
+| `DVB_WARPTUNE_BIND`            | `[::]:8766`                       | The snapshot listener, whatever an imported file's `[sidecar] bind` says; no page there |
 | `DVB_WARPTUNE_PROXY_LISTEN`    | `0.0.0.0:8767`                    | The page and its API for browsers on the LAN                                   |
 | `DVB_WARPTUNE_PROXY_AUTH_FILE` | `/warptune/page-auth`             | Makes that listener ask for the page password (see below)                          |
 | `DVB_WARPTUNE_DRY_MARKER`      | `/warptune/dry-after-restore`     | If the file exists at start: every live switch is switched off first, then the file is deleted |
@@ -111,7 +111,7 @@ The package declares one host (`main`) with two bindings.
 | `ui`         | 8767          | (assigned)         | HTTP, StartOS adds HTTPS | The page and its API; WarpTune's own page password       |
 | `snapshot`   | 8766          | 8766               | raw TCP, `http://`       | `GET /snapshot`, `/healthz`, `/version`; `POST /calib/…` |
 
-**The page password.** On Umbrel the page sits behind the Umbrel login. A StartOS interface has no login in front of it, and other services on the same server reach a container port directly, past the StartOS proxy. A page that can switch miners live must not be open to anyone on the LAN or to another service, so the password check is in WarpTune itself: with `--proxy-auth-file` the listener on 8767 serves nothing (page, files, API) without HTTP Basic credentials whose password hashes to the line in `page-auth`. The file is read on every request, so a reset takes effect at once and needs no restart. If the file is missing or malformed the listener answers 503 to everyone. The checks WarpTune makes behind an authenticating proxy still apply in addition: a per-process session token and same-origin checks on every API call.
+**The page password.** A StartOS interface has no login in front of it, and other services on the same server reach a container port directly, past the StartOS proxy. A page that can switch miners live must not be open to anyone on the LAN or to another service, so the password check is in WarpTune itself: with `--proxy-auth-file` the listener on 8767 serves nothing (page, files, API) without HTTP Basic credentials whose password hashes to the line in `page-auth`. The file is read on every request, so a reset takes effect at once and needs no restart. If the file is missing or malformed the listener answers 503 to everyone. The checks WarpTune makes behind an authenticating proxy still apply in addition: a per-process session token and same-origin checks on every API call.
 
 The password is 24 random characters from the action; the user cannot choose one. That is why a plain SHA-256 in the file and no throttle on wrong passwords are sound. Only the password is checked; the username `warptune` is what the action shows for the browser's prompt.
 
@@ -130,28 +130,24 @@ The password is 24 random characters from the action; the user cannot choose one
 
 ## Actions
 
-| ID              | Name                                        | Input          | Effect                                                                                  |
-| --------------- | ------------------------------------------- | -------------- | --------------------------------------------------------------------------------------- |
-| `page-password` | Create Page Password / Reset Page Password  | none           | New random password, shown once; writes `page-auth`; no restart                         |
-| `pool-coupling` | Pool Coupling                               | toggle         | Writes `store.json`; WarpTune restarts; the dependency on `dvb-warppool` appears or disappears |
-| `time-zone`     | Set Time Zone                               | IANA zone name | Checked against the image's zone database; writes `store.json`; WarpTune restarts       |
+Three actions, all available whether or not WarpTune is running. A restart stops WarpTune cleanly, which writes every live miner back to its hand point, and regulation resumes after the start.
 
-A restart stops WarpTune cleanly, which writes every live miner back to its hand point, and regulation resumes after the start.
+- **Create Page Password** (`page-password`; named **Reset Page Password** once a password exists). Run it at install (required), when the password is lost, or when someone should lose access. It replaces the line in `page-auth` and returns the username `warptune` with a new random password, which is not stored and cannot be shown again. Takes a few seconds and does not interrupt regulation. Destructive on repeat: each run invalidates the previous password at once.
+- **Pool Coupling** (`pool-coupling`). Run it when dvb-WarpPool is installed or removed after WarpTune, or to judge miners by their own counters instead. Writes `couplePool` in `store.json`, which adds or drops the dependency. Changing the setting restarts WarpTune; submitting the same setting again does nothing.
+- **Set Time Zone** (`time-zone`). Run it before entering a schedule or tariff slots, or when their times are off by whole hours. The name is checked against the image's zone database. Writes `timeZone` in `store.json`; a change restarts WarpTune, and submitting the same zone again does nothing.
 
 ## Tasks
 
-| Target      | Action          | Severity | When                             |
-| ----------- | --------------- | -------- | -------------------------------- |
-| own package | `page-password` | critical | No page password yet (install)   |
+One task.
+
+- **Create Page Password**, `critical`. Raised while `page-auth` is missing or empty, which blocks the start. Cleared by running the action. It returns only if the file is removed by hand; a restore brings the file back, so none appears then.
 
 ## Health Checks
 
-| ID        | Shown as      | Check                   |
-| --------- | ------------- | ----------------------- |
-| `primary` | Regulator     | Port 8766 is listening  |
-| `ui`      | WarpTune Page | Port 8767 is listening  |
+Two checks, both a port-listening probe. The state of each miner is shown on the page, not as a health check.
 
-The state of each miner is shown on the page, not as a health check.
+- **Regulator** (`primary`): port 8766, with a 30-second grace period. A failure after that means WarpTune exited; the service log names why. After a restore the likely cause is a `warptune.toml` that could not be switched to dry run.
+- **WarpTune Page** (`ui`): port 8767, checked once the regulator is up. A failure while the regulator passes means the page's listener could not start; miners are still regulated.
 
 ## Backups and Restore
 
@@ -161,17 +157,18 @@ The `main` volume is backed up as a whole: configuration and miners, tokens, the
 
 ## Limitations and Differences
 
-- **Tested on one test server (aarch64)**; `AGENTS.md` lists what passed.
-- **No automatic search of the LAN.** mDNS does not cross the container bridge. The page asks for the network to sweep (the HTTP sweep reaches the LAN from the container) or a miner's IP address. Miners' `.local` names do not resolve.
-- **The page is reachable from the whole LAN**, behind the page password, instead of only from the machine WarpTune runs on.
-- **HTTP Basic authentication**: the browser's own prompt, no sign-out button; the browser forgets the password when it is closed. Programs that call the page's API need the same credentials.
-- **WarpTune runs as root inside its subcontainer** (the image's `warppool` user is not used): the package's file models write as root. The service's container itself is unprivileged.
-- **Time zone**: the container runs in UTC until the action **Set Time Zone** is used; a schedule entered before that is read as UTC.
-- **Showing WarpTune on the pool's Devices page** is not set up by the package. The pool's `[mining.tune] url` has to name the snapshot interface (plain HTTP, port 8766 unless reassigned), and the pool's calibration buttons need the control token on both sides. Whether a pool on the same server reaches the snapshot over the server's LAN address is not tested.
-- **The snapshot is plain HTTP**: read-only and without secrets, but anyone on the LAN can read which miners there are and how they run. The control token travels unencrypted when a pool on another machine sends a command.
-- **Other services on the same server** reach both ports directly. They can read the snapshot too; commands still need the control token, and the page asks for the password.
-- **Updates, start and stop** are done by StartOS. "Switch regulation off here" on the page "Move" works as on every other install; the service keeps running in dry run.
-- **Wording on the page**: the page was written for a computer or an Umbrel and says "this computer" in places.
+What works differently from WarpTune on a computer or an Umbrel.
+
+1. **No automatic search of the LAN.** mDNS does not cross the container bridge. The page asks for the network to sweep (the HTTP sweep reaches the LAN from the container) or a miner's IP address. Miners' `.local` names do not resolve.
+2. **The page is reachable from the whole LAN**, behind the page password, instead of only from the machine WarpTune runs on.
+3. **HTTP Basic authentication**: the browser's own prompt, no sign-out button; the browser forgets the password when it is closed. Programs that call the page's API need the same credentials.
+4. **WarpTune runs as root inside its subcontainer** (the image's `warppool` user is not used): the package's file models write as root. The service's container itself is unprivileged.
+5. **Time zone**: the container runs in UTC until the action **Set Time Zone** is used; a schedule entered before that is read as UTC.
+6. **Showing WarpTune on the pool's Devices page** is not set up by the package. The pool's `[mining.tune] url` has to name the snapshot interface (plain HTTP, port 8766 unless reassigned), and the pool's calibration buttons need the control token on both sides. A pool on the same server reaches it at the server's LAN address.
+7. **The snapshot is plain HTTP**: read-only and without secrets, but anyone on the LAN can read which miners there are and how they run. The control token travels unencrypted when a pool on another machine sends a command.
+8. **Other services on the same server** reach both ports directly. They can read the snapshot too; commands still need the control token, and the page asks for the password.
+9. **Updates, start and stop** are done by StartOS. "Switch regulation off here" on the page "Move" works as on every other install; the service keeps running in dry run.
+10. **Wording on the page**: the page was written for a computer or an Umbrel and says "this computer" in places.
 
 ---
 
@@ -204,6 +201,4 @@ actions: [page-password, pool-coupling, time-zone]
 tasks:
   - { action: page-password, severity: critical }
 health_checks: [primary, ui]
-starts_in: dry run
-after_restore: dry run
 ```

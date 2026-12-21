@@ -1,8 +1,10 @@
 export const short = {
   en_US: 'Auto-clock for Bitaxe-family miners and the Avalon Q',
   de_DE: 'Auto-Clock für Miner der Bitaxe-Familie und den Avalon Q',
-  es_ES: 'Ajuste automático de frecuencia para mineros de la familia Bitaxe y el Avalon Q',
-  fr_FR: "Réglage automatique de fréquence pour les mineurs de la famille Bitaxe et l'Avalon Q",
+  es_ES:
+    'Ajuste automático de frecuencia para mineros de la familia Bitaxe y el Avalon Q',
+  fr_FR:
+    "Réglage automatique de fréquence pour les mineurs de la famille Bitaxe et l'Avalon Q",
   pl_PL: 'Automatyczne taktowanie koparek z rodziny Bitaxe i koparki Avalon Q',
 }
 
