@@ -1,8 +1,10 @@
 # dvb-WarpTune
 
-dvb-WarpTune is the auto-clock of the dvb-WarpPool project. It regulates the miners on your home network over their own API: Bitaxe-family miners (AxeOS, NerdOS, WarpAxe) hold a temperature target by clock and core voltage, and an Avalon Q switches its work mode.
+On a fresh install, WarpTune is in **dry run**: it watches your miners and keeps a journal without writing to them. Switch a miner live on its card to start regulating it. An ordinary restart keeps your live settings.
 
-After the install WarpTune is in **dry run**: it watches your miners and keeps a journal, and writes nothing to any miner. A miner is regulated only after you switch it live on its card.
+## Documentation
+
+- [WarpTune manual](https://docs.warppool.org/warptune-guide.html) ([source](https://git.warppool.org/dvb-projekt/dvb-WarpPool/src/branch/main/docs/manual-src/warptune-manual-en.html)) — the operator's manual: miner cards, modes, schedules, energy mode and moving between installs
 
 ## First steps
 
@@ -10,8 +12,6 @@ After the install WarpTune is in **dry run**: it watches your miners and keeps a
 2. Start dvb-WarpTune and open the **WarpTune Page** from the service's **Interfaces** page. Your browser asks for the username and the password from step 1.
 3. Open **Add miners**. Type your home network into the network field (for example `192.168.1.0/24`) and press **Search the network**, or enter a miner's IP address. Add the miners you want. They start in dry run.
 4. Watch for a while. The journal on each card shows what WarpTune would do. When you are satisfied, switch a miner live on its card: **Write to this miner (live)**.
-
-dvb-WarpTune needs StartOS 0.4.3 or later.
 
 ## Only one WarpTune per miner
 
@@ -38,7 +38,7 @@ If dvb-WarpPool is installed on this server when you install dvb-WarpTune, the t
 
 The action **Pool Coupling** switches this on or off, for example if you install the pool later. With the coupling on, the package fills in the pool address on the page and keeps it up to date; with it off, you can enter the address of a pool on another machine under **Add miners**.
 
-To show WarpTune on the **Devices** page of a dvb-WarpPool, enter the address of the **Snapshot (read-only)** interface (see the **Interfaces** page) in that pool under **Admin → Profile**. This has not been tested yet for a pool on the same server.
+To show WarpTune on the **Devices** page of a dvb-WarpPool, enter the address of the **Snapshot (read-only)** interface (see the **Interfaces** page) in that pool under **Admin → Profile**.
 
 ## Actions
 
@@ -59,17 +59,9 @@ The manual describes WarpTune for every platform. On StartOS these points differ
 | Starting, stopping, updating and uninstalling WarpTune | Done by StartOS. |
 | Times of a schedule are the computer's local time | Set your time zone with the action **Set Time Zone**. |
 
-## Backups
+## After a restore
 
-A StartOS backup of dvb-WarpTune contains everything: settings and miners, tokens, the journal with its archives, hand points, calibrations and the page-password hash.
-
-After a restore:
-
+- If **Create Page Password** appears, run it before starting WarpTune.
 - Start dvb-WarpTune if StartOS has left it stopped. **Every miner is in dry run**, whatever state it was in at the time of the backup. Another WarpTune may regulate your miners by now, so WarpTune writes to no miner until you switch it live on its card again.
 - Before you do that, make sure no other WarpTune regulates that miner (see "Only one WarpTune per miner").
-- Open the page again from the **Interfaces** page (StartOS may assign it a new port) and sign in with the page password you had at the time of the backup.
-
-## Documentation
-
-- Manual and source: <https://git.warppool.org/dvb-projekt/dvb-WarpPool>
-- Website: <https://warppool.org>
+- Open the page again from the **Interfaces** page (StartOS may assign it a new port) and sign in with the password from the backup or the one you just created.

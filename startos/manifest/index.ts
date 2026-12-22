@@ -5,7 +5,7 @@ export const manifest = setupManifest({
   id: 'dvb-warptune',
   title: 'dvb-WarpTune',
   license: 'AGPL-3.0',
-  packageRepo: 'https://github.com/dvb-projekt/warptune-startos',
+  packageRepo: 'https://github.com/Start9-Community/dvb-warptune-startos',
   upstreamRepo: 'https://git.warppool.org/dvb-projekt/dvb-WarpPool',
   marketingUrl: 'https://warppool.org',
   donationUrl: 'https://warppool.org/donate/',

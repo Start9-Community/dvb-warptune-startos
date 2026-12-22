@@ -1,4 +1,4 @@
-import { VersionInfo } from '@start9labs/start-sdk'
+import { IMPOSSIBLE, VersionInfo } from '@start9labs/start-sdk'
 
 export const current = VersionInfo.of({
   version: '1.58.0:0',
@@ -15,8 +15,7 @@ export const current = VersionInfo.of({
       'Pierwszy pakiet StartOS z dvb-WarpTune 1.58.0. Po instalacji WarpTune działa w trybie symulacji: obserwuje, prowadzi dziennik i nie zmienia ustawień żadnej koparki, dopóki na karcie danej koparki nie przełączysz jej w tryb live. Eksport z WarpTune Desktop lub z aplikacji Umbrel możesz zaimportować na stronie „Przenieś”. Gdy dvb-WarpPool działa na tym samym serwerze, WarpTune odczytuje z niego liczbę udziałów, a na potrzeby trybu energetycznego także cenę prądu i nadwyżkę z fotowoltaiki.',
   },
   migrations: {
-    // The first published version: nothing to migrate from.
     up: async () => {},
-    down: async () => {},
+    down: IMPOSSIBLE,
   },
 })
