@@ -64,7 +64,7 @@ Environment the package sets:
 | `DVB_WARPTUNE_POOL_API`        | `http://startos.internal:<port>`  | Only with the pool coupling on and the pool reachable: written as `[sidecar] pool_api` |
 | `DVB_WARPTUNE_DROP_POOL_API`   | the address last written          | Only with the pool coupling off: removes that address from `[sidecar] pool_api` |
 | `DVB_WARPTUNE_LOG`             | `info`                            | Log level                                                                      |
-| `TZ`                           | `UTC` or the chosen zone          | Schedules and tariff slots are local times                                     |
+| `TZ`                           | `UTC` or the chosen zone          | The service's own clock; schedule windows follow `[sidecar] timezone` when set |
 
 ## Volume and Data Layout
 
@@ -74,7 +74,7 @@ The package keeps all of WarpTune's state on one volume and mounts nothing from 
 | ------ | ----------- | -------------------------------------------------------------- |
 | `main` | `/warptune` | `config/` (WarpTune's own files), `page-auth`, `store.json` and, after a restore, `dry-after-restore` |
 
-In `config/`: `warptune.toml` (settings and miners), `warptune.env` (tokens, mode 0600), `warptune-journal.jsonl` with its monthly archives `warptune-journal-YYYY-MM.jsonl.gz`, `warptune-hand-points.json`, `warptune-savings-held.json`, and `warptune-before-import-<date>/` folders with what an import replaced.
+In `config/`: `warptune.toml` (settings and miners), `warptune.env` (tokens, mode 0600), `warptune-journal.jsonl` with its monthly archives `warptune-journal-YYYY-MM.jsonl.gz`, `warptune-hand-points.json`, `warptune-savings-held.json`, `warptune-core-groups.json` (WarpTune's state for core groups that went silent), `warptune-clock-latch.json` (the clock latch: the ceiling WarpTune keeps after the firmware stepped the clock down for overheating), `warptune-hash-reference.json` (what each board delivers of its expected hashrate, as WarpTune has learned it), and `warptune-before-import-<date>/` folders with what an import replaced.
 
 ## File Models
 
@@ -115,7 +115,7 @@ The package declares one host (`main`) with two bindings.
 
 The password is 24 random characters from the action; the user cannot choose one. That is why a plain SHA-256 in the file and no throttle on wrong passwords are sound. Only the password is checked; the username `warptune` is what the action shows for the browser's prompt.
 
-**The snapshot port** is the read-only view the Devices page of a dvb-WarpPool shows, and it takes the pool's calibration commands (`POST /calib/…`), which WarpTune refuses without its control token. It is bound as raw TCP, so it is plain HTTP on the LAN as on every other WarpTune install: a pool on another machine reads it without having to trust the server's Root CA. With a page-password file WarpTune serves the page and its API on port 8767 only; on the snapshot port the page's paths answer 404, even to loopback peers.
+**The snapshot port** is the read-only view the Devices page of a dvb-WarpPool shows, and it takes the pool's calibration commands (`POST /calib/…`), which WarpTune refuses without its control key. It is bound as raw TCP, so it is plain HTTP on the LAN as on every other WarpTune install: a pool on another machine reads it without having to trust the server's Root CA. With a page-password file WarpTune serves the page and its API on port 8767 only; on the snapshot port the page's paths answer 404, even to loopback peers.
 
 **Outbound.** WarpTune reaches the miners on the LAN from its container (HTTP, and TCP 4028 for an Avalon Q).
 
@@ -134,7 +134,7 @@ Three actions, all available whether or not WarpTune is running. A restart stops
 
 - **Create Page Password** (`page-password`; named **Reset Page Password** once a password exists). Run it at install (required), when the password is lost, or when someone should lose access. It replaces the line in `page-auth` and returns the username `warptune` with a new random password, which is not stored and cannot be shown again. Takes a few seconds and does not interrupt regulation. Destructive on repeat: each run invalidates the previous password at once.
 - **Pool Coupling** (`pool-coupling`). Run it when dvb-WarpPool is installed or removed after WarpTune, or to judge miners by their own counters instead. Writes `couplePool` in `store.json`, which adds or drops the dependency. Changing the setting restarts WarpTune; submitting the same setting again does nothing.
-- **Set Time Zone** (`time-zone`). Run it before entering a schedule or tariff slots, or when their times are off by whole hours. The name is checked against the image's zone database. Writes `timeZone` in `store.json`; a change restarts WarpTune, and submitting the same zone again does nothing.
+- **Set Time Zone** (`time-zone`). It sets the service's own clock. Schedules follow that clock only while no time zone is set on the WarpTune page. The name is checked against the image's zone database. Writes `timeZone` in `store.json`; a change restarts WarpTune, and submitting the same zone again does nothing.
 
 ## Tasks
 
@@ -163,10 +163,10 @@ What works differently from WarpTune on a computer or an Umbrel.
 2. **The page is reachable from the whole LAN**, behind the page password, instead of only from the machine WarpTune runs on.
 3. **HTTP Basic authentication**: the browser's own prompt, no sign-out button; the browser forgets the password when it is closed. Programs that call the page's API need the same credentials.
 4. **WarpTune runs as root inside its subcontainer** (the image's `warppool` user is not used): the package's file models write as root. The service's container itself is unprivileged.
-5. **Time zone**: the container runs in UTC until the action **Set Time Zone** is used; a schedule entered before that is read as UTC.
-6. **Showing WarpTune on the pool's Devices page** is not set up by the package. The pool's `[mining.tune] url` has to name the snapshot interface (plain HTTP, port 8766 unless reassigned), and the pool's calibration buttons need the control token on both sides. A pool on the same server reaches it at the server's LAN address.
-7. **The snapshot is plain HTTP**: read-only and without secrets, but anyone on the LAN can read which miners there are and how they run. The control token travels unencrypted when a pool on another machine sends a command.
-8. **Other services on the same server** reach both ports directly. They can read the snapshot too; commands still need the control token, and the page asks for the password.
+5. **Time zone**: the container runs in UTC until the action **Set Time Zone** is used. WarpTune's page shows the zone under a schedule and writes the browser's zone as `[sidecar] timezone` with the next saved schedule while that key is unset and the container's clock is in UTC; the key wins over the action's `TZ` and needs no restart. The package sets no zone itself.
+6. **Showing WarpTune on the pool's Devices page** is not set up by the package. The pool's `[mining.tune] url` has to name the snapshot interface (plain HTTP, port 8766 unless reassigned), and the pool's calibration buttons need the control key on both sides. A pool on the same server reaches it at the server's LAN address.
+7. **The snapshot is plain HTTP**: read-only and without secrets, but anyone on the LAN can read which miners there are and how they run. The control key travels unencrypted when a pool on another machine sends a command.
+8. **Other services on the same server** reach both ports directly. They can read the snapshot too; commands still need the control key, and the page asks for the password.
 9. **Updates, start and stop** are done by StartOS. "Switch regulation off here" on the page "Move" works as on every other install; the service keeps running in dry run.
 10. **Wording on the page**: the page was written for a computer or an Umbrel and says "this computer" in places.
 

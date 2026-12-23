@@ -42,7 +42,7 @@ export const setInterfaces = sdk.setupInterfaces(async ({ effects }) => {
     name: i18n('Snapshot (read-only)'),
     id: snapshotInterfaceId,
     description: i18n(
-      "What WarpTune sees and decides, as JSON over plain HTTP and without login, for the Devices page of a dvb-WarpPool. Commands on this port need WarpTune's control token.",
+      "What WarpTune sees and decides, as JSON over plain HTTP and without login, for the Devices page of a dvb-WarpPool. Commands on this port need WarpTune's control key.",
     ),
     type: 'api',
     masked: false,
