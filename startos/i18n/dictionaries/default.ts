@@ -14,17 +14,17 @@ const dict = {
 
   // actions/poolCoupling.ts
   'Use dvb-WarpPool on this server': 9,
-  "WarpTune reads the pool's read-only API over the server's internal network: share and reject counts per miner, and the electricity price and solar surplus that energy mode needs. With this switched off, WarpTune judges by the miners' own share counters, or by a pool whose address you enter on the page under \"Add miners\".": 10,
+  "Reads share and reject counts, electricity prices and solar surplus from the pool over the server's internal network.": 10,
   'Pool Coupling': 11,
-  'Choose whether WarpTune works together with the dvb-WarpPool service on this server. Before you switch this off, switch energy mode off on the WarpTune page: while energy mode is on, WarpTune keeps the pool address and goes on reading the pool.': 12,
-  'WarpTune restarts. Miners that are live are set back to their hand point for the duration of the restart and regulated again afterwards.': 13,
+  'Choose whether to use dvb-WarpPool on this server. WarpTune keeps the pool address while any active miner is in Energy mode or snapshot push is on.': 12,
+  'Changing this setting restarts WarpTune and briefly interrupts regulation.': 13,
 
   // actions/timeZone.ts
   'Time Zone': 14,
   'The name of your time zone as in the IANA list, for example Europe/Berlin or America/New_York. The default is UTC.': 15,
   'Must be a time zone name such as Europe/Berlin': 16,
   'Set Time Zone': 17,
-  'WarpTune reads the times of a schedule and of your own tariff slots as local time. A StartOS service runs in UTC unless you set your time zone here.': 18,
+  'Sets the clock of the service, which is UTC by default. Schedules follow it only while no time zone is set on the WarpTune page; a zone set there takes precedence.': 18,
   'Unknown time zone name': 19,
 
   // init/setupTasks.ts
@@ -34,7 +34,7 @@ const dict = {
   'WarpTune Page': 21,
   'Miner cards, journal, settings and the pages "Add miners" and "Move". Asks for the page password.': 22,
   'Snapshot (read-only)': 23,
-  "What WarpTune sees and decides, as JSON over plain HTTP and without login, for the Devices page of a dvb-WarpPool. Commands on this port need WarpTune's control token.": 24,
+  "What WarpTune sees and decides, as JSON over plain HTTP and without login, for the Devices page of a dvb-WarpPool. Commands on this port need WarpTune's control key.": 24,
 
   // main.ts
   'Starting dvb-WarpTune!': 25,

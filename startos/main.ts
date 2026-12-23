@@ -63,7 +63,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
     // after a restore (init/seedFiles.ts): everything to dry run first
     DVB_WARPTUNE_DRY_MARKER: dryMarkerPath,
     DVB_WARPTUNE_LOG: 'info',
-    // schedules and tariff slots are local times
+    // WarpTune's schedule time zone takes precedence over TZ.
     TZ: timeZone,
   }
   if (couplePool && poolApi) {
@@ -130,7 +130,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
         // as root. The service's container is unprivileged, so this root is
         // not the server's.
         user: 'root',
-        // a stop writes every live miner back to its hand point first
+        // Shutdown restores respect the miner's overheat clock latch.
         sigtermTimeout: 60_000,
       },
       ready: {

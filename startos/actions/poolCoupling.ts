@@ -1,6 +1,7 @@
 import { storeJson } from '../fileModels/store.json'
 import { i18n } from '../i18n'
 import { sdk } from '../sdk'
+import { restartWarning } from '../utils'
 
 const { InputSpec, Value } = sdk
 
@@ -8,7 +9,7 @@ export const inputSpec = InputSpec.of({
   couplePool: Value.toggle({
     name: i18n('Use dvb-WarpPool on this server'),
     description: i18n(
-      "WarpTune reads the pool's read-only API over the server's internal network: share and reject counts per miner, and the electricity price and solar surplus that energy mode needs. With this switched off, WarpTune judges by the miners' own share counters, or by a pool whose address you enter on the page under \"Add miners\".",
+      "Reads share and reject counts, electricity prices and solar surplus from the pool over the server's internal network.",
     ),
     default: false,
   }),
@@ -22,11 +23,9 @@ export const poolCoupling = sdk.Action.withInput(
   async ({ effects }) => ({
     name: i18n('Pool Coupling'),
     description: i18n(
-      'Choose whether WarpTune works together with the dvb-WarpPool service on this server. Before you switch this off, switch energy mode off on the WarpTune page: while energy mode is on, WarpTune keeps the pool address and goes on reading the pool.',
+      'Choose whether to use dvb-WarpPool on this server. WarpTune keeps the pool address while any active miner is in Energy mode or snapshot push is on.',
     ),
-    warning: i18n(
-      'WarpTune restarts. Miners that are live are set back to their hand point for the duration of the restart and regulated again afterwards.',
-    ),
+    warning: restartWarning(),
     allowedStatuses: 'any',
     group: null,
     visibility: 'enabled',
