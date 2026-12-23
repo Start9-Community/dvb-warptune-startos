@@ -119,7 +119,7 @@ export default {
     9: 'Używaj dvb-WarpPool na tym serwerze',
     10: 'Pobiera z puli liczbę udziałów i odrzuceń, ceny prądu oraz nadwyżkę z fotowoltaiki przez sieć wewnętrzną serwera.',
     11: 'Połączenie z pulą',
-    12: 'Określa, czy WarpTune korzysta z dvb-WarpPool na tym serwerze. WarpTune zachowuje adres puli, dopóki aktywna koparka pracuje w trybie Energy lub włączono wysyłanie migawek.',
+    12: 'Określa, czy WarpTune korzysta z dvb-WarpPool na tym serwerze. WarpTune zachowuje adres puli, dopóki aktywna koparka pracuje w trybie Energy lub włączone jest wysyłanie snapshotów.',
     13: 'Zmiana tego ustawienia uruchamia WarpTune ponownie i na krótko przerywa regulację.',
     14: 'Strefa czasowa',
     15: 'Nazwa Twojej strefy czasowej z listy IANA, na przykład Europe/Berlin lub America/New_York. Domyślnie jest to UTC.',

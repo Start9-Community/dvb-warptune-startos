@@ -36,7 +36,7 @@ StartOS puts no login in front of a service's page, so WarpTune asks for a passw
 
 WarpTune connects automatically to dvb-WarpPool if it is already installed on the same server. If you install the pool later, use **Pool Coupling** to connect it. For a pool on another machine, leave **Pool Coupling** off and enter its address under **Add miners**. With no pool configured, WarpTune uses the miners' own share counters.
 
-To use **Energy**, set up electricity prices or solar in the pool. Choose **Energy** on the miner's card and press **Apply now**. To remove the pool address supplied by StartOS, switch any active miners out of **Energy** and turn off snapshot push before disabling **Pool Coupling**.
+To use **Energy**, set up electricity prices or solar in the pool. Choose **Energy** on the miner's card and press **Apply now**. To remove the pool address supplied by StartOS, switch any active miners out of **Energy** and turn off **Show the WarpTune badge on my wallet page** before disabling **Pool Coupling**.
 
 To show WarpTune on the **Devices** page of a dvb-WarpPool, enter the address of the **Snapshot (read-only)** interface (see the **Interfaces** page) in that pool under **Admin → Profile**.
 
