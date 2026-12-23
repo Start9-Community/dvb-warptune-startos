@@ -1,6 +1,7 @@
 import { storeJson } from '../fileModels/store.json'
 import { i18n } from '../i18n'
 import { sdk } from '../sdk'
+import { restartWarning } from '../utils'
 
 const { InputSpec, Value } = sdk
 
@@ -32,9 +33,7 @@ export const timeZone = sdk.Action.withInput(
     description: i18n(
       'Sets the clock of the service, which is UTC by default. Schedules follow it only while no time zone is set on the WarpTune page; a zone set there takes precedence.',
     ),
-    warning: i18n(
-      'WarpTune restarts. Miners that are live are set back to their hand point for the duration of the restart and regulated again afterwards.',
-    ),
+    warning: restartWarning(),
     allowedStatuses: 'any',
     group: null,
     visibility: 'enabled',

@@ -14,10 +14,10 @@ const dict = {
 
   // actions/poolCoupling.ts
   'Use dvb-WarpPool on this server': 9,
-  "WarpTune reads the pool's read-only API over the server's internal network: share and reject counts per miner, and the electricity price and solar surplus that energy mode needs. With this switched off, WarpTune judges by the miners' own share counters, or by a pool whose address you enter on the page under \"Add miners\".": 10,
+  "Reads share and reject counts, electricity prices and solar surplus from the pool over the server's internal network.": 10,
   'Pool Coupling': 11,
-  'Choose whether WarpTune works together with the dvb-WarpPool service on this server. Before you switch this off, switch energy mode off on the WarpTune page: while energy mode is on, WarpTune keeps the pool address and goes on reading the pool.': 12,
-  'WarpTune restarts. Miners that are live are set back to their hand point for the duration of the restart and regulated again afterwards.': 13,
+  'Choose whether to use dvb-WarpPool on this server. WarpTune keeps the pool address while any active miner is in Energy mode or snapshot push is on.': 12,
+  'Changing this setting restarts WarpTune and briefly interrupts regulation.': 13,
 
   // actions/timeZone.ts
   'Time Zone': 14,

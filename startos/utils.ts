@@ -1,3 +1,5 @@
+import { i18n } from './i18n'
+
 /** The page and its API, behind WarpTune's own page password. */
 export const uiPort = 8767
 /** GET /snapshot, /healthz, /version; POST /calib/… only with the control token. */
@@ -19,3 +21,9 @@ export const dryMarkerPath = `${volumeMountpoint}/${dryMarkerSubpath}`
 export const pageUser = 'warptune'
 
 export const poolPackageId = 'dvb-warppool'
+
+export function restartWarning() {
+  return i18n(
+    'Changing this setting restarts WarpTune and briefly interrupts regulation.',
+  )
+}

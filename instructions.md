@@ -34,19 +34,19 @@ StartOS puts no login in front of a service's page, so WarpTune asks for a passw
 
 ## Working with dvb-WarpPool
 
-If dvb-WarpPool is installed on this server when you install dvb-WarpTune, the two are coupled automatically. WarpTune then reads the pool's share and reject counts for each miner, and the electricity price and solar surplus set up in the pool, which **energy mode** needs. To use it, choose **Energy** as the mode on a miner's card; nothing else has to be switched on. Without the coupling, WarpTune judges by the miners' own share counters, whichever pool they mine on.
+WarpTune connects automatically to dvb-WarpPool if it is already installed on the same server. If you install the pool later, use **Pool Coupling** to connect it. For a pool on another machine, leave **Pool Coupling** off and enter its address under **Add miners**. With no pool configured, WarpTune uses the miners' own share counters.
 
-The action **Pool Coupling** switches this on or off, for example if you install the pool later. With the coupling on, the package fills in the pool address on the page and keeps it up to date; with it off, you can enter the address of a pool on another machine under **Add miners**.
+To use **Energy**, set up electricity prices or solar in the pool. Choose **Energy** on the miner's card and press **Apply now**. To remove the pool address supplied by StartOS, switch any active miners out of **Energy** and turn off snapshot push before disabling **Pool Coupling**.
 
 To show WarpTune on the **Devices** page of a dvb-WarpPool, enter the address of the **Snapshot (read-only)** interface (see the **Interfaces** page) in that pool under **Admin → Profile**.
 
 ## Actions
 
 - **Create Page Password / Reset Page Password**: create the password for the WarpTune page or replace it with a new random one.
-- **Pool Coupling**: use the dvb-WarpPool service on this server, or not. WarpTune restarts.
-- **Set Time Zone**: sets the service's own clock (default UTC). A schedule does not need it: the line under a schedule names its time zone and, while the service's clock is in UTC, takes your browser's the next time you save a schedule. WarpTune restarts.
+- **Pool Coupling**: use the dvb-WarpPool service on this server, or not.
+- **Set Time Zone**: change the service's clock (UTC by default). To set the time zone for all schedules without restarting WarpTune, use **Change** under a schedule. If no schedule zone is set and the service clock is UTC, saving a schedule can adopt your browser's time zone.
 
-During a restart every live miner is set back to its hand point (the operating point you set on the miner yourself) for a moment and is regulated again afterwards.
+Changing either setting restarts WarpTune and briefly interrupts regulation. WarpTune tries to restore live miners to their hand points (your manual settings), but an overheat clock latch can prevent that restore.
 
 ## What is different on StartOS
 
@@ -57,7 +57,6 @@ The manual describes WarpTune for every platform. On StartOS these points differ
 | WarpTune finds the miners on your network by itself | Enter your network or a miner's IP address under **Add miners**. Miners' `.local` names do not work. |
 | The page opens only on the computer WarpTune runs on | The page opens from any browser on your network and asks for the page password. |
 | Starting, stopping, updating and uninstalling WarpTune | Done by StartOS. |
-| Times of a schedule are read in the system clock's zone unless one is set | The line under a schedule names the zone and, while the service's clock is in UTC, takes your browser's the next time you save a schedule. The action **Set Time Zone** only sets the service's own clock; a zone set on the page wins over it. |
 
 ## After a restore
 
